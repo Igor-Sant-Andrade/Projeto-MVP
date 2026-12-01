@@ -1,38 +1,17 @@
-# Macacada 🐒🍌
-
-Jogo de cartas e blefe com tema de selva, feito com HTML, CSS e JavaScript. Você joga contra dois bots (Zeca e Mona). Vence o último macaco que ainda tiver cartas.
-
-## Como jogar
-
-Cada jogador começa com 2 cartas e 2 🍌. Na sua vez, escolha uma ação:
-
-| Ação | Custo | Efeito | Personagem |
-|---|---|---|---|
-| Renda | 0 | +1 🍌 | nenhum |
-| Ajuda externa | 0 | +2 🍌 | nenhum (o Gorila Rei bloqueia) |
-| Taxar | 0 | +3 🍌 | 🦍 Gorila Rei |
-| Assassinar | 3 🍌 | o alvo perde uma carta | 🐒 Macaco Ninja (a Mico Condessa bloqueia) |
-| Extorquir | 0 | rouba 2 🍌 do alvo | 🐵 Macaco Capitão (Capitão e Embaixador bloqueiam) |
-| Trocar cartas | 0 | troca cartas com o baralho | 🦧 Orangotango Embaixador |
-| Golpe | 7 🍌 | o alvo perde uma carta, não pode ser bloqueado | nenhum |
-
-Com 10 🍌 ou mais, o Golpe é obrigatório.
-
-Qualquer ação de personagem ou bloqueio pode ser desafiado. Quem erra o desafio perde uma carta. Quem acerta embaralha a carta mostrada e compra outra.
-
-## Chat do jogo 💬
-
-Tudo o que acontece na partida aparece no chat ao lado do tabuleiro (no celular, ele fica abaixo do painel).
-
-- Cada ação, desafio, bloqueio, perda de carta e ganho de banana vira um balão de conversa, com o avatar de quem fez.
-- As mensagens dos bots ficam à esquerda e as suas ficam à direita.
-- A lateral do balão muda de cor conforme o tipo de evento:
-  - amarelo: ação
-  - vermelho: desafio
-  - azul: bloqueio
-  - roxo: carta perdida
-  - verde: resultado
-- Cada turno começa com um separador "Vez de ...", e eliminações e fim de jogo aparecem em destaque.
-- O chat rola sozinho para a mensagem mais nova e é limpo quando uma nova partida começa.
-
-Outras ajudas visuais: o jogador da vez fica com a borda destacada e a etiqueta "na vez", e o painel de decisão pulsa quando está esperando você.
+🐒🍌 MacacadaMacacada é um jogo de cartas de dedução social, blefe e estratégia para navegador, inspirado no clássico Coup. O objetivo é eliminar a influência dos outros jogadores usando manipulação, dedução e gestão de bananas até restar apenas um macaco na selva.🎮 Como JogarCada jogador começa com 2 cartas de personagem (influência) viradas para baixo e 2 bananas (🍌). Na sua vez, você pode realizar uma ação básica ou reivindicar o poder de um personagem — tenha você essa carta ou não.Blefe e Desafio: Qualquer ação ou bloqueio vinculado a um personagem pode ser desafiado por outro jogador.Se o acusado tiver a carta, ele a revela, embaralha-a no baralho, compra uma nova e quem desafiou perde uma carta.Se o acusado estiver blefando, ele perde uma carta imediatamente e sua ação é cancelada.Eliminação: Quando um jogador perde suas duas cartas, está fora da partida.Ações Gerais (Sem Personagem)Renda: Recebe +1 🍌 (não pode ser bloqueada nem desafiada).Ajuda Externa: Recebe +2 🍌 (pode ser bloqueada pelo Gorila Rei).Golpe: Paga 7 🍌 para fazer um alvo perder uma carta (não pode ser bloqueado nem desafiado; obrigatório ao iniciar o turno com 10 🍌 ou mais).Personagens e HabilidadesÍconePersonagemAçãoBloqueio🦍Gorila ReiTaxar: Recebe +3 🍌Bloqueia Ajuda Externa🐒Macaco NinjaAssassinar: Paga 3 🍌 e o alvo perde 1 carta—🐵Macaco CapitãoExtorquir: Rouba até 2 🍌 de um alvoBloqueia Extorsão🦧Orangotango EmbaixadorTrocar: Compra 2 cartas do baralho e escolhe quais manterBloqueia Extorsão🙈Mico Condessa—Bloqueia Assassinato🛠️ Estrutura do ProjetoO projeto é construído inteiramente em HTML5, CSS3 e JavaScript puro (Vanilla JS), sem dependências externas:macacada/
+├── index.html   # Estrutura da interface, seletor de dificuldade e chat
+├── Style.css    # Estilização responsiva com suporte a tema claro/escuro
+├── script.js    # Motor do jogo (MacacadaAPI) + camada de renderização
+└── README.md    # Documentação do projeto
+⚙️ Documentação da MacacadaAPIO núcleo do jogo é desacoplado da interface visual e exposto globalmente através do objeto window.MacacadaAPI. Isso permite inspecionar o jogo, criar bots personalizados ou automatizar partidas diretamente pelo console do navegador.Métodos DisponíveisMacacadaAPI.start(difficulty)Inicia ou reinicia uma partida com o nível de dificuldade especificado ('facil', 'normal' ou 'dificil').MacacadaAPI.start('dificil');
+MacacadaAPI.getState()Retorna um objeto JSON representando o estado atual da partida. As cartas vivas dos bots são retornadas como null para manter a integridade do jogo.const estado = MacacadaAPI.getState();
+console.log(estado.players, estado.pendingPrompt);
+MacacadaAPI.respond(choice)Envia uma decisão programaticamente quando o jogo estiver aguardando uma entrada do jogador (status === 'waiting_input').// Exemplo: escolhendo a ação 'taxar' na sua vez
+MacacadaAPI.respond('taxar');
+MacacadaAPI.getStats()Retorna o histórico acumulado de vitórias e derrotas salvo no localStorage do navegador.console.log(MacacadaAPI.getStats()); // { vitorias: 3, derrotas: 1 }
+MacacadaAPI.subscribe(callback)Permite escutar eventos do jogo em tempo real (reset, log, prompt, state_change, status_text). Retorna uma função para cancelar a inscrição.const unsubscribe = MacacadaAPI.subscribe((evento, dados, estado) => {
+  if (evento === 'prompt') {
+    console.log('Opções disponíveis:', dados.options);
+  }
+});
+🚀 Como ExecutarBaixe ou clone os arquivos do repositório.Abra o arquivo index.html em qualquer navegador moderno.Escolha a dificuldade no topo da tela e comece a blefar!
