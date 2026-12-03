@@ -32,6 +32,7 @@ class MacacadaEngine {
     this.pendingPrompt = null;
     this.listeners = new Set();
     this.gameId = 0;
+    this.history = [];
   }
 
   subscribe(callback) {
@@ -39,8 +40,20 @@ class MacacadaEngine {
     return () => this.listeners.delete(callback);
   }
 
+  // Versão do prompt sem funções (segura para JSON / postMessage)
+  publicPrompt() {
+    if (!this.pendingPrompt) return null;
+    const { msg, options } = this.pendingPrompt;
+    return { msg, options: options.map(o => ({ value: o.value, label: o.label })) };
+  }
+
   emit(event, payload) {
-    this.listeners.forEach(cb => cb(event, payload, this.getState()));
+    const state = this.getState();
+    if (event === 'log') {
+      this.history.push({ texto: payload.texto, tipo: payload.tipo, jogador: payload.player ? payload.player.name : null, t: Date.now() });
+      if (this.history.length > 500) this.history.shift();
+    }
+    this.listeners.forEach(cb => cb(event, payload, state));
   }
 
 
@@ -50,7 +63,7 @@ class MacacadaEngine {
       status: this.status,
       difficulty: this.difficulty,
       currentPlayerId: this.cur ? this.cur.id : null,
-      pendingPrompt: this.pendingPrompt,
+      pendingPrompt: this.publicPrompt(),
       stats: this.getStats(),
       players: this.players.map(p => ({
         id: p.id,
@@ -288,8 +301,19 @@ t.b -= n;
     if (a === 'trocar') await this.trocar(p, runId);
 }
 
+stop() {
+    this.gameId++;
+    this.status = 'idle';
+    this.cur = null;
+    this.pendingPrompt = null;
+    this.emit('stopped');
+    this.emit('state_change');
+}
+
 async start(difficulty = 'normal') {
     const runId = ++this.gameId;
+    if (!DIFFICULTY_CONFIG[difficulty]) difficulty = 'normal';
+    this.history = [];
     this.difficulty = difficulty;
     this.status = 'playing';
     this.cur = null;
@@ -338,13 +362,75 @@ async start(difficulty = 'normal') {
 
 
 const api = new MacacadaEngine();
-window.MacacadaAPI = {
-start: (dif) => api.start(dif),
-getState: () => api.getState(false),
-getStats: () => api.getStats(),
-respond: (choice) => api.respond(choice),
-subscribe: (fn) => api.subscribe(fn)
+
+/* ============================================================
+ *  API PÚBLICA DA MACACADA  (veja API.md)
+ *  1) window.MacacadaAPI            -> uso direto na mesma página
+ *  2) CustomEvent 'macacada:event'  -> window.addEventListener
+ *  3) postMessage                   -> uso via <iframe> (ex.: Play no bar)
+ * ============================================================ */
+const API_VERSION = '1.0.0';
+
+const RULES = {
+  personagens: Object.fromEntries(Object.entries(R).map(([k, v]) => [k, { emoji: v.e, nome: v.n }])),
+  acoes: Object.fromEntries(Object.entries(A).map(([k, v]) => [k, {
+    rotulo: v.l, custo: v.c, precisaAlvo: !!v.t, personagem: v.r || null, bloqueavelPor: v.b || []
+  }])),
+  dificuldades: Object.keys(DIFFICULTY_CONFIG)
 };
+
+const clone = o => JSON.parse(JSON.stringify(o));
+
+const publicApi = {
+  version: API_VERSION,
+  start: (dif = 'normal') => { api.start(dif); return clone(api.getState(false)); },
+  stop: () => { api.stop(); return clone(api.getState(false)); },
+  getState: () => clone(api.getState(false)),
+  getStats: () => api.getStats(),
+  resetStats: () => { localStorage.removeItem('macacada_stats'); return api.getStats(); },
+  getLog: () => clone(api.history),
+  getRules: () => clone(RULES),
+  respond: (choice) => api.respond(choice),
+  subscribe: (fn) => api.subscribe(fn)
+};
+window.MacacadaAPI = Object.freeze(publicApi);
+
+// Evento sem funções, pronto para JSON
+function safeEvent(event, payload, state) {
+  let data = payload;
+  if (event === 'log') data = { texto: payload.texto, tipo: payload.tipo, jogador: payload.player ? payload.player.name : null };
+  else if (event === 'prompt') data = api.publicPrompt();
+  return { event, data, state: clone(state) };
+}
+
+// (2) CustomEvent no window
+api.subscribe((event, payload, state) => {
+  window.dispatchEvent(new CustomEvent('macacada:event', { detail: safeEvent(event, payload, state) }));
+});
+
+// (3) Ponte postMessage para uso em iframe
+const ALLOWED_METHODS = ['start', 'stop', 'getState', 'getStats', 'resetStats', 'getLog', 'getRules', 'respond'];
+
+window.addEventListener('message', (e) => {
+  const m = e.data;
+  if (!m || m.type !== 'macacada:request' || !e.source) return;
+  const target = e.origin === 'null' ? '*' : e.origin;
+  const reply = body => e.source.postMessage({ type: 'macacada:response', id: m.id, ...body }, target);
+  if (m.method === 'version') return reply({ result: API_VERSION });
+  if (!ALLOWED_METHODS.includes(m.method)) return reply({ error: 'Método desconhecido: ' + m.method });
+  try {
+    reply({ result: publicApi[m.method](...(Array.isArray(m.args) ? m.args : [])) });
+  } catch (err) {
+    reply({ error: err.message });
+  }
+});
+
+if (window.parent && window.parent !== window) {
+  api.subscribe((event, payload, state) => {
+    window.parent.postMessage({ type: 'macacada:event', ...safeEvent(event, payload, state) }, '*');
+  });
+  window.parent.postMessage({ type: 'macacada:ready', version: API_VERSION }, '*');
+}
 
 const $ = id => document.getElementById(id);
 const TAGS = {
@@ -428,6 +514,7 @@ function renderPrompt(prompt) {
 
 
 window.MacacadaAPI.subscribe((event, payload, state) => {
+  if (event === 'stopped') renderPrompt(null);
   if (event === 'reset') {
     $('log').innerHTML = '';
     renderPrompt(null);
@@ -444,4 +531,6 @@ $('dif').addEventListener('change', (e) => {
 });
 
 
+const qDif = new URLSearchParams(location.search).get('dif');
+if (qDif && DIFFICULTY_CONFIG[qDif]) $('dif').value = qDif;
 window.MacacadaAPI.start($('dif').value);
