@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Macacada</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="script.js" defer></script>
+    <link rel="stylesheet" href="Style.css">
+    <script src="SCRIPT.js" defer></script>
+    <script src="api.js" defer></script>
 </head>
 <body>
 <main>
@@ -30,6 +31,27 @@
             <div id="log" role="log" aria-live="polite"></div>
         </aside>
     </div>
+
+
+    <section class="bar-api" aria-labelledby="bar-title">
+        <div class="bar-api-head">
+            <div>
+                <p class="bar-kicker">🍹 API PÚBLICA · THECOCKTAILDB</p>
+                <h2 id="bar-title">Balcão do Bar</h2>
+                <p class="sub">Descubra bebidas e receitas enquanto joga.</p>
+            </div>
+            <span class="api-status" id="api-status" role="status">Pronto para consultar</span>
+        </div>
+        <form id="drink-search" class="drink-search">
+            <label class="sr-only" for="drink-query">Nome da bebida</label>
+            <input id="drink-query" type="search" placeholder="Ex.: mojito, margarita..." autocomplete="off">
+            <button type="submit">Pesquisar</button>
+            <button type="button" class="secondary" id="random-drink">Surpreenda-me</button>
+        </form>
+        <p class="api-feedback" id="api-feedback" aria-live="polite">Pesquise uma bebida ou peça uma sugestão aleatória.</p>
+        <div id="drink-results" class="drink-results"></div>
+        <p class="api-credit">Dados fornecidos pela <a href="https://www.thecocktaildb.com/api.php" target="_blank" rel="noopener noreferrer">TheCocktailDB</a>.</p>
+    </section>
 
     <details><summary>Regras e personagens</summary>
     <ul>
