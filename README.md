@@ -36,3 +36,26 @@ Cada jogador começa com **2 cartas ocultas** (influências) e **2 bananas 🍌*
 ├── Style.css    # Estilização responsiva, animações e suporte a tema claro/escuro
 ├── script.js    # Motor do jogo (MacacadaAPI) e renderização do DOM
 └── README.md    # Documentação do projeto
+
+
+## 🌐 API pública utilizada
+
+O projeto consome a **TheCocktailDB**, uma API pública de bebidas e receitas. A integração aparece na seção **Balcão do Bar**, dentro do site.
+
+### Funcionalidades integradas
+- Pesquisa de bebidas pelo nome.
+- Sugestão de uma bebida aleatória.
+- Exibição da foto, categoria, tipo, copo, ingredientes, medidas e modo de preparo quando esses dados estiverem disponíveis.
+- Estados de carregamento, ausência de resultados e falha de conexão.
+
+### Como funciona
+O arquivo `api.js` utiliza `fetch()` para fazer requisições HTTPS aos endpoints da TheCocktailDB e trata a resposta JSON para montar os cards na página. A chave pública de teste `1` é usada no endereço da API, conforme permitido para desenvolvimento e uso educacional.
+
+- Documentação oficial: https://www.thecocktaildb.com/api.php
+- Exemplo de pesquisa: https://www.thecocktaildb.com/api/json/v1/1/search.php?s=margarita
+- Exemplo aleatório: https://www.thecocktaildb.com/api/json/v1/1/random.php
+
+### Executar
+Abra `index.html` em um navegador com conexão à internet. Para evitar restrições de execução de arquivos locais em alguns navegadores, recomenda-se iniciar um servidor estático local (por exemplo, a extensão Live Server do VS Code).
+
+> A API externa é independente da API interna do jogo. A primeira fornece dados de bebidas; a segunda, se utilizada, controla ou registra dados do próprio Macacada.
